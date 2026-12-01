@@ -8,9 +8,16 @@ const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const BOOKINGS_FILE = path.join(DATA_DIR, 'bookings.json');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
+const IS_READONLY_ENV = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
 function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (IS_READONLY_ENV) return;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch {
+    // Ignore read-only filesystem errors on serverless hosts
   }
 }
 
@@ -35,25 +42,32 @@ export const DEFAULT_SETTINGS: AdminSettings = {
   updated_at: new Date().toISOString(),
 };
 
-// File system fallback helpers
+// File system fallback helpers (never throw on read-only serverless filesystems)
 function readJsonFile<T>(filePath: string, defaultValue: T): T {
-  ensureDataDir();
-  if (!fs.existsSync(filePath)) {
-    fs.writeFileSync(filePath, JSON.stringify(defaultValue, null, 2), 'utf-8');
-    return defaultValue;
-  }
   try {
+    if (!fs.existsSync(filePath)) {
+      if (!IS_READONLY_ENV) {
+        ensureDataDir();
+        fs.writeFileSync(filePath, JSON.stringify(defaultValue, null, 2), 'utf-8');
+      }
+      return defaultValue;
+    }
     const raw = fs.readFileSync(filePath, 'utf-8');
     return JSON.parse(raw) as T;
   } catch (err) {
-    console.error(`Error reading ${filePath}:`, err);
+    console.warn(`Local JSON read warning (${filePath}):`, err);
     return defaultValue;
   }
 }
 
 function writeJsonFile<T>(filePath: string, data: T) {
-  ensureDataDir();
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  if (IS_READONLY_ENV) return;
+  try {
+    ensureDataDir();
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn(`Local JSON write skipped (${filePath}):`, err);
+  }
 }
 
 // ================= LEAD OPERATIONS =================
@@ -107,13 +121,13 @@ export async function saveLead(leadData: Omit<Lead, 'id' | 'created_at' | 'updat
     console.error('Firebase RTDB saveLead error:', e);
   }
 
-  // 2. Also keep local JSON in sync
+  // 2. Also keep local JSON in sync when writable
   try {
     const leads = readJsonFile<Lead[]>(LEADS_FILE, []);
     leads.unshift(newLead);
     writeJsonFile(LEADS_FILE, leads);
-  } catch (err) {
-    console.error('Local JSON saveLead error:', err);
+  } catch {
+    // ignore on read-only environments
   }
 
   return newLead;
@@ -124,22 +138,29 @@ export async function updateLead(id: string, updates: Partial<Lead>): Promise<Le
   const leadUpdates = { ...updates, updated_at: now };
 
   // 1. Update in Firebase Realtime Database
+  let rtdbUpdated: Lead | null = null;
   try {
     await rtdbAdminFetch(`leads/${id}`, { method: 'PATCH', body: leadUpdates });
+    rtdbUpdated = await rtdbAdminFetch<Lead>(`leads/${id}`);
   } catch (e) {
     console.error('Firebase RTDB updateLead error:', e);
   }
 
-  // 2. Update local JSON
-  const leads = readJsonFile<Lead[]>(LEADS_FILE, []);
-  const index = leads.findIndex(l => l.id === id);
-  if (index !== -1) {
-    leads[index] = { ...leads[index], ...leadUpdates };
-    writeJsonFile(LEADS_FILE, leads);
-    return leads[index];
+  // 2. Keep local JSON in sync when writable (never fail on Vercel read-only FS)
+  let localMatch: Lead | null = null;
+  try {
+    const leads = readJsonFile<Lead[]>(LEADS_FILE, []);
+    const index = leads.findIndex(l => l.id === id);
+    if (index !== -1) {
+      leads[index] = { ...leads[index], ...leadUpdates };
+      localMatch = leads[index];
+      writeJsonFile(LEADS_FILE, leads);
+    }
+  } catch {
+    // ignore on read-only environments
   }
 
-  return (await getLeadById(id)) || null;
+  return rtdbUpdated || localMatch || (await getLeadById(id)) || null;
 }
 
 export async function updateLeadStatus(id: string, status: Lead['status'], internal_notes?: string): Promise<Lead | null> {
@@ -198,13 +219,13 @@ export async function saveBooking(bookingData: Omit<Booking, 'id' | 'created_at'
     console.error('Firebase RTDB saveBooking error:', e);
   }
 
-  // 2. Also keep local JSON in sync
+  // 2. Also keep local JSON in sync when writable
   try {
     const bookings = readJsonFile<Booking[]>(BOOKINGS_FILE, []);
     bookings.unshift(newBooking);
     writeJsonFile(BOOKINGS_FILE, bookings);
-  } catch (err) {
-    console.error('Local JSON saveBooking error:', err);
+  } catch {
+    // ignore on read-only environments
   }
 
   return newBooking;
@@ -215,22 +236,29 @@ export async function updateBooking(id: string, updates: Partial<Booking>): Prom
   const bookingUpdates = { ...updates, updated_at: now };
 
   // 1. Update in Firebase Realtime Database
+  let rtdbUpdated: Booking | null = null;
   try {
     await rtdbAdminFetch(`bookings/${id}`, { method: 'PATCH', body: bookingUpdates });
+    rtdbUpdated = await rtdbAdminFetch<Booking>(`bookings/${id}`);
   } catch (e) {
     console.error('Firebase RTDB updateBooking error:', e);
   }
 
-  // 2. Update local JSON
-  const bookings = readJsonFile<Booking[]>(BOOKINGS_FILE, []);
-  const index = bookings.findIndex(b => b.id === id);
-  if (index !== -1) {
-    bookings[index] = { ...bookings[index], ...bookingUpdates };
-    writeJsonFile(BOOKINGS_FILE, bookings);
-    return bookings[index];
+  // 2. Keep local JSON in sync when writable (never fail on Vercel read-only FS)
+  let localMatch: Booking | null = null;
+  try {
+    const bookings = readJsonFile<Booking[]>(BOOKINGS_FILE, []);
+    const index = bookings.findIndex(b => b.id === id);
+    if (index !== -1) {
+      bookings[index] = { ...bookings[index], ...bookingUpdates };
+      localMatch = bookings[index];
+      writeJsonFile(BOOKINGS_FILE, bookings);
+    }
+  } catch {
+    // ignore on read-only environments
   }
 
-  return (await getBookingById(id)) || null;
+  return rtdbUpdated || localMatch || (await getBookingById(id)) || null;
 }
 
 export async function updateBookingStatus(id: string, status: Booking['status'], cancellation_reason?: string): Promise<Booking | null> {
@@ -287,7 +315,11 @@ export async function updateSettings(updates: Partial<AdminSettings>): Promise<A
     console.error('Firebase RTDB updateSettings error:', e);
   }
 
-  // 2. Update local JSON
-  writeJsonFile(SETTINGS_FILE, updated);
+  // 2. Keep local JSON in sync when writable
+  try {
+    writeJsonFile(SETTINGS_FILE, updated);
+  } catch {
+    // ignore on read-only environments
+  }
   return updated;
 }
