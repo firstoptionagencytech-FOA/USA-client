@@ -76,9 +76,12 @@ export default function AdminDashboardPage() {
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
 
-  // Interactive Calendar State
-  const [calendarMonth, setCalendarMonth] = useState<Date>(new Date(2026, 10, 1));
-  const [selectedDate, setSelectedDate] = useState<string>('2026-11-23');
+  // Interactive Calendar State (defaults dynamically to current month & date)
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [calendarViewMode, setCalendarViewMode] = useState<'grid' | 'agenda'>('grid');
   const [adminViewTimezone, setAdminViewTimezone] = useState<string>('Asia/Kolkata'); // Default to India Standard Time (IST) as requested
@@ -106,9 +109,19 @@ export default function AdminDashboardPage() {
       }
     }
 
-    // 2. Firebase Auth State Listener
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    // 2. Firebase Auth State Listener (automatically syncs HttpOnly session cookie)
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
+        try {
+          const idToken = await user.getIdToken();
+          await fetch('/api/admin/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken }),
+          });
+        } catch {
+          // ignore
+        }
         const info = { email: user.email || 'Admin', uid: user.uid, authType: 'firebase_auth' };
         setAdminUser(info);
         setIsAuthenticated(true);
@@ -128,6 +141,11 @@ export default function AdminDashboardPage() {
     } catch (e) {
       console.warn('SignOut error:', e);
     }
+    try {
+      await fetch('/api/admin/session', { method: 'DELETE' });
+    } catch {
+      // ignore
+    }
     if (typeof window !== 'undefined') {
       localStorage.removeItem('deskora_admin_session');
     }
@@ -140,10 +158,19 @@ export default function AdminDashboardPage() {
     setLoading(true);
     try {
       const [leadsRes, settingsRes, bookingsRes] = await Promise.all([
-        fetch('/api/leads'),
-        fetch('/api/admin/settings'),
-        fetch('/api/admin/bookings'),
+        fetch('/api/leads', { cache: 'no-store' }),
+        fetch('/api/admin/settings', { cache: 'no-store' }),
+        fetch('/api/admin/bookings', { cache: 'no-store' }),
       ]);
+
+      if (leadsRes.status === 401 || settingsRes.status === 401 || bookingsRes.status === 401) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('deskora_admin_session');
+        }
+        setIsAuthenticated(false);
+        setAdminUser(null);
+        return;
+      }
 
       const leadsData = await leadsRes.json();
       const settingsData = await settingsRes.json();
@@ -182,7 +209,15 @@ export default function AdminDashboardPage() {
         if (selectedBooking?.id === bookingId) {
           setSelectedBooking(prev => (prev ? { ...prev, status } : null));
         }
-        showToast(`Meeting status marked as ${status}.`);
+        if (status === 'cancelled') {
+          showToast(
+            data.googleCalendarRemoved
+              ? 'Meeting cancelled & removed from Google Calendar!'
+              : 'Meeting cancelled in CRM (slot freed).'
+          );
+        } else {
+          showToast(`Meeting status marked as ${status}.`);
+        }
       }
     } catch (e) {
       console.error('Failed to update booking status:', e);
@@ -1983,7 +2018,7 @@ export default function AdminDashboardPage() {
                       </label>
                       <input
                         type="password"
-                        placeholder="GOCSPX-..."
+                        placeholder={(settings as any)?.has_google_client_secret ? 'Secret configured (leave blank to keep)' : 'GOCSPX-...'}
                         value={(settingsDraft as any).google_client_secret || ''}
                         onChange={e => setSettingsDraft(prev => ({ ...prev, google_client_secret: e.target.value } as any))}
                         className="w-full text-xs font-mono bg-[#0b1512] border border-[#274c3b] rounded-xl p-2.5 text-white focus:border-[#d2f56d] focus:outline-none"

@@ -18,21 +18,24 @@ export async function GET(req: NextRequest) {
       getAvailableSlots({ date, prospectTimezone: timezone }, fresh),
     ]);
 
-    return NextResponse.json({
-      success: true,
-      date,
-      timezone,
-      businessTimezone: settings.business_timezone,
-      workingHours: {
-        start: settings.working_hours_start,
-        end: settings.working_hours_end,
+    return NextResponse.json(
+      {
+        success: true,
+        date,
+        timezone,
+        businessTimezone: settings.business_timezone,
+        workingHours: {
+          start: settings.working_hours_start,
+          end: settings.working_hours_end,
+        },
+        slots,
       },
-      slots,
-    }, {
-      headers: {
-        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
-      },
-    });
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        },
+      }
+    );
   } catch (err: any) {
     console.error('Availability API error:', err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

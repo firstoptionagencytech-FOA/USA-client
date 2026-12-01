@@ -1,1 +1,37 @@
-[]
+[
+  {
+    "survey_answers": {
+      "business_type": "Internal corporate IT department",
+      "serving_paying_clients": "Yes, regularly",
+      "budget_fit": "Possibly, after a demo"
+    },
+    "is_qualified": true,
+    "company_name": "",
+    "created_at": "2026-12-01T14:09:14.956Z",
+    "email": "ramzanarsalan36@gmail.com",
+    "full_name": "testing arsalan",
+    "id": "lead_1796134150119_ekz37y",
+    "phone": "9960997808",
+    "status": "meeting_booked",
+    "updated_at": "2026-12-01T14:10:30.884Z",
+    "utm_params": {
+      "landing_page_url": "http://localhost:3000/"
+    },
+    "qualification_notes": "Qualified for personalized demo walkthrough."
+  },
+  {
+    "survey_answers": {},
+    "is_qualified": true,
+    "full_name": "testing arsalan",
+    "email": "ramzanarsalan36@gmail.com",
+    "phone": "9960997808",
+    "company_name": "",
+    "utm_params": {
+      "landing_page_url": "http://localhost:3000/"
+    },
+    "status": "new",
+    "id": "lead_1796134150119_ekz37y",
+    "created_at": "2026-12-01T14:09:10.119Z",
+    "updated_at": "2026-12-01T14:09:10.119Z"
+  }
+]

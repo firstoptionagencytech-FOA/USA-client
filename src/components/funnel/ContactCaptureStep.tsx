@@ -210,7 +210,7 @@ export const ContactCaptureStep: React.FC<ContactCaptureStepProps> = ({ onSucces
                 setPhone(e.target.value);
                 if (fieldErrors.phone) setFieldErrors(prev => ({ ...prev, phone: undefined }));
               }}
-              placeholder="e.g. 9876543210 or +91 9876543210 or +1 5553456789"
+              placeholder="e.g. (555) 234-5678 or +1 555 234 5678"
               className={`w-full pl-10 pr-3.5 py-2.5 sm:py-3 rounded-xl border text-base sm:text-sm focus:outline-none transition-all text-slate-900 placeholder:text-slate-400 ${
                 fieldErrors.phone
                   ? 'border-rose-400 bg-rose-50/30 focus:ring-2 focus:ring-rose-500'

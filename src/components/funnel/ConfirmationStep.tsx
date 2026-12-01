@@ -17,6 +17,7 @@ export const ConfirmationStep: React.FC<ConfirmationStepProps> = ({ booking, onC
     month: 'long',
     day: 'numeric',
     year: 'numeric',
+    timeZone: booking.prospect_timezone,
   });
 
   const formattedTime = startDate.toLocaleTimeString('en-US', {

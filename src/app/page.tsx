@@ -31,14 +31,14 @@ export default function LandingPage() {
 
     const fetchConfig = async () => {
       try {
-        const res = await fetch('/api/admin/settings');
+        const res = await fetch('/api/public-config', { cache: 'no-store' });
         const data = await res.json();
-        if (data.success && data.settings) {
-          if (data.settings.survey_mode) {
-            setSurveyMode(data.settings.survey_mode);
+        if (data.success && data.config) {
+          if (data.config.survey_mode) {
+            setSurveyMode(data.config.survey_mode);
           }
-          if (data.settings.meta_pixel_id) {
-            initMetaPixel(data.settings.meta_pixel_id);
+          if (data.config.meta_pixel_id) {
+            initMetaPixel(data.config.meta_pixel_id);
           }
         }
       } catch (e) {

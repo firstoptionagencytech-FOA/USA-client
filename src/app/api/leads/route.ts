@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLeads, saveLead } from '@/lib/storage';
+import { getAdminSessionFromRequest } from '@/lib/adminAuth';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = getAdminSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const leads = await getLeads();
     return NextResponse.json({ success: true, leads });

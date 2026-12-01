@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from 'googleapis';
 import { getSettings } from '@/lib/storage';
+import { getAdminSessionFromRequest } from '@/lib/adminAuth';
 
 export async function GET(req: NextRequest) {
+  const session = getAdminSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.redirect(new URL('/admin?error=unauthorized', req.url));
+  }
+
   try {
     const settings = await getSettings();
     

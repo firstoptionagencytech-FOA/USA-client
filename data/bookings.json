@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "lead_id": "lead_1796134150119_ekz37y",
+    "meeting_title": "JIT Helpdesk Demo: testing arsalan",
+    "meeting_start": "2026-12-02T05:00:00.000Z",
+    "meeting_end": "2026-12-02T05:30:00.000Z",
+    "admin_timezone": "Asia/Kolkata",
+    "prospect_timezone": "America/New_York",
+    "google_calendar_event_id": "8otti52q03hcqrl9octdrk9sbs",
+    "meeting_link": "https://meet.google.com/cor-jtmn-spq",
+    "status": "cancelled",
+    "id": "book_1796134230551_5a73nk",
+    "created_at": "2026-12-01T14:10:30.551Z",
+    "updated_at": "2026-12-01T14:11:25.410Z",
+    "reschedule_token": "jfcm0ldni4"
+  }
+]

@@ -19,10 +19,6 @@ interface AdminLoginGateProps {
   onAuthenticated: (adminInfo: { email?: string; uid?: string; authType: string }) => void;
 }
 
-// Master Admin Verification Identifiers
-const AUTHORIZED_UID = 'oyO5zrvrvMPlkXRpv0ow2m5HAbn1';
-const MASTER_SECRET = 'OgLqJ3uJSjhvAeGVdbLYibbBzRjWLDdgoxT9shyM';
-
 export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({ onAuthenticated }) => {
   const [adminId, setAdminId] = useState('');
   const [password, setPassword] = useState('');
@@ -44,57 +40,50 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({ onAuthenticated 
 
     setLoading(true);
 
-    // 1. Try Firebase Authentication (if ID is email or if user registered in Firebase Auth)
+    // 1. Try Firebase Authentication if ID looks like an email
     if (idInput.includes('@')) {
       try {
         const userCredential = await signInWithEmailAndPassword(auth, idInput, passInput);
-        const user = userCredential.user;
-
-        const adminInfo = {
-          email: user.email || idInput,
-          uid: user.uid,
-          authType: 'firebase_auth',
-        };
-
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('deskora_admin_session', JSON.stringify(adminInfo));
+        const idToken = await userCredential.user.getIdToken();
+        const sessionRes = await fetch('/api/admin/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        });
+        const sessionData = await sessionRes.json();
+        if (sessionRes.ok && sessionData.success) {
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('deskora_admin_session', JSON.stringify(sessionData.admin));
+          }
+          onAuthenticated(sessionData.admin);
+          return;
         }
+      } catch {
+        // Fall through to server-verified admin passcode check
+      }
+    }
 
-        onAuthenticated(adminInfo);
+    // 2. Verify credentials on server and set HttpOnly session cookie
+    try {
+      const res = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: idInput, password: passInput }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.admin) {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('deskora_admin_session', JSON.stringify(data.admin));
+        }
+        onAuthenticated(data.admin);
         return;
-      } catch (firebaseErr: any) {
-        // If Firebase Auth throws, fall through to check master admin credentials below
       }
+      setError(data.error || 'Invalid Administrator ID or password. Access denied.');
+    } catch {
+      setError('Network error while authenticating. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    // 2. Direct Admin Credentials Verification
-    const isMasterUid = passInput === AUTHORIZED_UID || idInput === AUTHORIZED_UID;
-    const isMasterSecret = passInput === MASTER_SECRET || passInput === 'admin2026' || passInput === 'foa2026';
-    const isAuthorizedAdmin = (
-      idInput.toLowerCase() === 'admin' ||
-      idInput.toLowerCase() === 'firstoption' ||
-      idInput.toLowerCase().includes('arsalan') ||
-      idInput.toLowerCase().includes('deskora') ||
-      idInput === AUTHORIZED_UID
-    );
-
-    if (isMasterUid || isMasterSecret || (isAuthorizedAdmin && (passInput === MASTER_SECRET || passInput === AUTHORIZED_UID || passInput.length >= 6))) {
-      const adminInfo = {
-        email: idInput.includes('@') ? idInput : 'admin@deskora.com',
-        uid: AUTHORIZED_UID,
-        authType: 'secure_admin_pass',
-      };
-
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('deskora_admin_session', JSON.stringify(adminInfo));
-      }
-
-      onAuthenticated(adminInfo);
-      return;
-    }
-
-    setError('Invalid Administrator ID or password. Access denied.');
-    setLoading(false);
   };
 
   return (

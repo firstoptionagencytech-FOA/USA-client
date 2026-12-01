@@ -36,19 +36,23 @@ export const FunnelModal: React.FC<FunnelModalProps> = ({
 
     try {
       const detectedTz = 'America/New_York'; // Default US Eastern Time for US Landing Page
-      const datesToPrefetch: string[] = [];
-      const curr = new Date();
-      curr.setDate(curr.getDate() + 1);
+      const todayInTz = new Intl.DateTimeFormat('en-CA', {
+        timeZone: detectedTz,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+      const [y, m, d] = todayInTz.split('-').map(Number);
 
-      while (datesToPrefetch.length < 5) {
-        const day = curr.getDay();
+      const datesToPrefetch: string[] = [];
+      let offset = 1;
+      while (datesToPrefetch.length < 5 && offset < 20) {
+        const dt = new Date(Date.UTC(y, m - 1, d + offset, 12, 0, 0));
+        const day = dt.getUTCDay();
         if (day !== 0 && day !== 6) {
-          const yyyy = curr.getFullYear();
-          const mm = String(curr.getMonth() + 1).padStart(2, '0');
-          const dd = String(curr.getDate()).padStart(2, '0');
-          datesToPrefetch.push(`${yyyy}-${mm}-${dd}`);
+          datesToPrefetch.push(dt.toISOString().split('T')[0]);
         }
-        curr.setDate(curr.getDate() + 1);
+        offset++;
       }
 
       prefetchUpcomingWeekdays(datesToPrefetch, detectedTz);

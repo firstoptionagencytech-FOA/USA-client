@@ -9,7 +9,7 @@ interface CachedEntry {
 }
 
 const clientCache = new Map<string, CachedEntry>();
-const CLIENT_CACHE_TTL = 3 * 60 * 1000; // 3 minutes
+const CLIENT_CACHE_TTL = 15 * 1000; // 15 seconds
 
 export function getCachedSlots(date: string, timezone: string): TimeSlot[] | null {
   const key = `${date}__${timezone}`;
@@ -42,13 +42,13 @@ export function prefetchUpcomingWeekdays(dates: string[], timezone: string): voi
   const scheduleJob = (window as any).requestIdleCallback || ((cb: () => void) => setTimeout(cb, 500));
 
   scheduleJob(() => {
-    // Process one date at a time with pauses to keep main thread completely free
     dates.forEach((dateStr, index) => {
       setTimeout(() => {
         const existing = getCachedSlots(dateStr, timezone);
         if (existing) return;
 
         fetch(`/api/availability?date=${dateStr}&timezone=${encodeURIComponent(timezone)}`, {
+          cache: 'no-store',
           priority: 'low',
         } as any)
           .then(res => res.json())
@@ -60,7 +60,7 @@ export function prefetchUpcomingWeekdays(dates: string[], timezone: string): voi
           .catch(() => {
             // silent fail on prefetch
           });
-      }, index * 350); // 350ms staggered gap between fetches
+      }, index * 350);
     });
   });
 }
