@@ -6,12 +6,15 @@ declare global {
 }
 
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '';
+let initializedPixelId: string | null = null;
 
 /**
  * Dynamically initializes Meta Pixel using ID from Admin Panel (Firebase Settings)
  */
 export function initMetaPixel(pixelId: string) {
-  if (typeof window === 'undefined' || !pixelId) return;
+  const cleanId = (pixelId || '').trim();
+  if (typeof window === 'undefined' || !cleanId) return;
+  if (initializedPixelId === cleanId) return;
 
   try {
     if (!window.fbq) {
@@ -33,8 +36,11 @@ export function initMetaPixel(pixelId: string) {
       })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     }
 
-    window.fbq('init', pixelId.trim());
-    window.fbq('track', 'PageView');
+    window.fbq('init', cleanId);
+    window.fbq('track', 'PageView', {
+      page: 'JIT Helpdesk US Landing Page',
+    });
+    initializedPixelId = cleanId;
   } catch (e) {
     console.warn('Could not initialize Meta Pixel:', e);
   }

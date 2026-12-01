@@ -16,7 +16,7 @@ import { FaqSection } from '@/components/sections/FaqSection';
 import { FinalCtaSection } from '@/components/sections/FinalCtaSection';
 import { FunnelModal } from '@/components/funnel/FunnelModal';
 import { ArrowRight } from 'lucide-react';
-import { trackMetaEvent, initMetaPixel } from '@/lib/meta-pixel';
+import { initMetaPixel } from '@/lib/meta-pixel';
 
 export default function LandingPage() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -25,10 +25,6 @@ export default function LandingPage() {
 
   // Initialize tracking and fetch admin config
   useEffect(() => {
-    trackMetaEvent('PageView', {
-      page: 'JIT Helpdesk US Landing Page',
-    });
-
     const fetchConfig = async () => {
       try {
         const res = await fetch('/api/public-config', { cache: 'no-store' });

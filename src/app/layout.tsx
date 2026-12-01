@@ -33,7 +33,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
-        {/* Meta Pixel Code Placeholder */}
+        {/* Meta Pixel Base Stub (initialized dynamically from Admin Settings) */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -45,10 +45,6 @@ export default function RootLayout({
               t.src=v;s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
-              if(window.location.search.includes('pixel_init=true')) {
-                fbq('init', '${process.env.NEXT_PUBLIC_META_PIXEL_ID || '0000000000000000'}');
-                fbq('track', 'PageView');
-              }
             `,
           }}
         />
