@@ -74,6 +74,7 @@ export default function AdminDashboardPage() {
   const [statusDraft, setStatusDraft] = useState<LeadStatus>('new');
   const [settingsDraft, setSettingsDraft] = useState<Partial<AdminSettings>>({});
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
 
   // Interactive Calendar State (defaults dynamically to current month & date)
@@ -363,6 +364,28 @@ export default function AdminDashboardPage() {
     } catch (e) {
       console.error(e);
       showToast('Error restoring lead.');
+    }
+  };
+
+  // Send Test Reminder Email Handler
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    try {
+      const res = await fetch('/api/admin/test-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.message || 'Test email sent! Check your Inbox.');
+      } else {
+        showToast('Test Email Error: ' + (data.error || 'Enable Gmail API & Allow Gmail Send first.'));
+      }
+    } catch {
+      showToast('Failed to send test email.');
+    } finally {
+      setSendingTestEmail(false);
     }
   };
 
@@ -2088,47 +2111,41 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Simple 3-Step Google Setup Guide */}
-                  <div className="mt-4 pt-4 border-t border-[#274c3b]/80 space-y-2.5 text-xs text-[#dce3d4]">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-[#d2f56d] flex items-center gap-1.5">
+                  <div className="mt-4 pt-4 border-t border-[#274c3b]/80 space-y-2 text-xs text-[#dce3d4]">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-[#d2f56d] flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5" />
-                        Connect Google Calendar (3 Simple Steps):
+                        Quick Setup (3 Easy Steps):
                       </span>
                       <a
                         href="https://console.cloud.google.com/apis/credentials"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-[#d2f56d] hover:underline flex items-center gap-1"
+                        className="text-[11px] font-bold text-[#d2f56d] hover:underline"
                       >
-                        <span>Open Google Console ↗</span>
+                        Google Console ↗
                       </a>
                     </div>
 
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#274c3b] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-xs">1</span>
-                      <div className="leading-snug">
-                        <strong>Google Console</strong> par <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer" className="text-white underline font-bold">Google Calendar API</a> &amp; <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer" className="text-white underline font-bold">Gmail API</a> enable karo, aur <strong>Credentials &gt; Create OAuth Client ID (Web Application)</strong> banao.
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-4 h-4 rounded-full bg-[#274c3b] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[10px]">1</span>
+                      <span>
+                        <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer" className="text-white underline font-bold">Calendar API</a> aur <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer" className="text-white underline font-bold">Gmail API</a> Enable karo.
+                      </span>
                     </div>
 
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#274c3b] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-xs">2</span>
-                      <div className="leading-snug space-y-1">
-                        <div><strong>Authorized redirect URIs</strong> mein yeh exact link paste karo:</div>
-                        <div className="font-mono text-[11px] text-[#d2f56d] bg-black/40 px-2.5 py-1 rounded border border-[#274c3b] select-all inline-block">
-                          https://jewarinternational.vercel.app/api/auth/google/callback
-                        </div>
-                        <div className="text-[10px] text-slate-400">
-                          (Testing ke liye <code>http://localhost:3001/api/auth/google/callback</code> bhi add kar sakte hain).
-                        </div>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-4 h-4 rounded-full bg-[#274c3b] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[10px]">2</span>
+                      <span>
+                        Client ID &amp; Secret upar daal kar <strong>Save Settings</strong> dabao.
+                      </span>
                     </div>
 
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#274c3b] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-xs">3</span>
-                      <div className="leading-snug">
-                        Google se mila <strong>Client ID</strong> aur <strong>Client Secret</strong> upar daal kar <strong>Save Settings</strong> dabao, phir <strong>[Reconnect Calendar]</strong> par click karke Gmail permission allow karo. Done!
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-4 h-4 rounded-full bg-[#274c3b] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[10px]">3</span>
+                      <span>
+                        Upar green <strong>Reconnect / Connect Calendar</strong> button par click karke Google login mein <strong>Allow</strong> kar do!
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -2145,7 +2162,7 @@ export default function AdminDashboardPage() {
                           Automated Gmail Reminders (US Prospect Timezone)
                         </h4>
                         <p className="text-[11px] text-slate-600">
-                          Sends Instant Confirmation + 24h, 5h, 1h &amp; 5-Min reminders automatically in prospect&apos;s local US time.
+                          Instant + 24h, 5h, 1h &amp; 5-Min reminders (prospect ke US time par).
                         </p>
                       </div>
                     </div>
@@ -2163,6 +2180,7 @@ export default function AdminDashboardPage() {
                     </label>
                   </div>
 
+                  {/* Live Status Pills */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
                     <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                       <span className="font-bold text-slate-700">1. Gmail Send Permission:</span>
@@ -2172,7 +2190,7 @@ export default function AdminDashboardPage() {
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[10px]">
-                          Click Reconnect Calendar ↑
+                          Pending — Allow Neeche ↓
                         </span>
                       )}
                     </div>
@@ -2181,59 +2199,71 @@ export default function AdminDashboardPage() {
                       <span className="font-bold text-slate-700">2. QStash Timer (24h/5h/1h/5m):</span>
                       {(settings as any)?.has_qstash_configured ? (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
-                          ✓ Live Configured
+                          ✓ Live Active
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[10px]">
-                          Add QSTASH Env Keys in Vercel
+                          Pending Vercel Keys
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Step-by-Step Gmail Activation & Spam Protection Guide */}
-                  <div className="mt-2 p-3.5 rounded-xl bg-white border border-emerald-200/80 space-y-2.5 text-xs text-slate-700">
+                  {/* Ultra-Simple Action Guide */}
+                  <div className="p-3.5 rounded-xl bg-white border border-emerald-200/80 space-y-2.5 text-xs text-slate-700">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                       <span className="text-[11px] font-black uppercase tracking-wider text-[#182c26] flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-[#274c3b]" />
-                        Gmail Automation Activate Karne Ke 3 Steps:
+                        {(settings as any)?.gmail_send_enabled
+                          ? 'Gmail Automation Active & Ready!'
+                          : 'Gmail Chalu Karne Ke 2 Aasaan Steps:'}
                       </span>
+
+                      <button
+                        type="button"
+                        onClick={handleSendTestEmail}
+                        disabled={sendingTestEmail}
+                        className="px-3 py-1 rounded-lg bg-[#edf3e3] hover:bg-[#dce8cc] text-[#182c26] border border-[#dce3d4] font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        {sendingTestEmail ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
+                        <span>{sendingTestEmail ? 'Sending...' : 'Send Test Email'}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                      <div className="flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">1</span>
+                        <span>Google Console mein <strong>Gmail API</strong> Enable karein:</span>
+                      </div>
                       <a
                         href="https://console.cloud.google.com/apis/library/gmail.googleapis.com"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-[#274c3b] hover:underline inline-flex items-center gap-1"
+                        className="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 text-[#182c26] border border-slate-300 font-bold text-[11px] inline-flex items-center gap-1 shrink-0"
                       >
-                        <span>Open Gmail API Console ↗</span>
+                        <span>Enable Gmail API ↗</span>
                       </a>
                     </div>
 
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">1</span>
-                      <div className="leading-snug">
-                        <strong>Gmail API Enable Karein:</strong> Upar <strong>Open Gmail API Console ↗</strong> par click karke apna project select karein aur blue <strong>ENABLE</strong> button dabayein.
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                      <div className="flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">2</span>
+                        <span>Google popup mein <strong>Send email</strong> tick karke Allow karein:</span>
                       </div>
+                      <a
+                        href="/api/auth/google"
+                        className="px-3 py-1 rounded-lg bg-[#182c26] hover:bg-[#274c3b] text-[#d2f56d] font-bold text-[11px] inline-flex items-center gap-1.5 shadow-2xs shrink-0"
+                      >
+                        <Mail className="w-3 h-3" />
+                        <span>{(settings as any)?.gmail_send_enabled ? 'Reconnect Gmail' : 'Allow Gmail Send Now'}</span>
+                      </a>
                     </div>
 
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">2</span>
-                      <div className="leading-snug flex flex-wrap items-center gap-2">
-                        <span><strong>Permission Allow Karein:</strong> Neeche button dabakar Google login mein <em>&quot;Send email on your behalf&quot;</em> tick karke <strong>Continue / Allow</strong> karein:</span>
-                        <a
-                          href="/api/auth/google"
-                          className="px-3 py-1 rounded-lg bg-[#182c26] hover:bg-[#274c3b] text-[#d2f56d] font-bold text-[11px] inline-flex items-center gap-1.5 shadow-2xs transition-colors"
-                        >
-                          <Mail className="w-3 h-3" />
-                          <span>{(settings as any)?.gmail_send_enabled ? 'Reconnect Gmail & Calendar' : 'Allow Gmail Send Now'}</span>
-                        </a>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">3</span>
-                      <div className="leading-snug">
-                        <strong>Primary Inbox (Zero Spam):</strong> Emails seedha <code>{settings?.google_calendar_id || 'tushar@jewarinternational.com'}</code> se multipart Plain-Text + HTML format mein jaati hain. Full Primary Inbox score ke liye Google Workspace Admin mein apna <strong>SPF &amp; DKIM</strong> ON rakhein.
-                      </div>
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-0.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>
+                        Emails <strong>{settings?.google_calendar_id || 'tushar@jewarinternational.com'}</strong> se Primary Inbox format mein jaati hain (Test Email dabakar check karein).
+                      </span>
                     </div>
                   </div>
                 </div>
