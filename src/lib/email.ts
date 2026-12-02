@@ -15,23 +15,47 @@ function encodeSubjectUtf8(subject: string): string {
   return `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
 }
 
+/**
+ * Builds a clean multipart/alternative MIME message (text/plain + text/html)
+ * to maximize Primary Inbox placement and avoid spam filters.
+ */
 function buildRawMimeEmail(params: {
   from: string;
+  replyTo?: string;
   to: string;
   subject: string;
+  text: string;
   html: string;
 }): string {
-  const lines = [
+  const boundary = `jit_boundary_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const headers = [
     `From: ${params.from}`,
+    ...(params.replyTo ? [`Reply-To: ${params.replyTo}`] : []),
     `To: ${params.to}`,
     `Subject: ${encodeSubjectUtf8(params.subject)}`,
     'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  ];
+
+  const body = [
+    ...headers,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(params.text, 'utf8').toString('base64'),
+    '',
+    `--${boundary}`,
     'Content-Type: text/html; charset=UTF-8',
     'Content-Transfer-Encoding: base64',
     '',
     Buffer.from(params.html, 'utf8').toString('base64'),
-  ];
-  return Buffer.from(lines.join('\r\n'), 'utf8')
+    '',
+    `--${boundary}--`,
+  ].join('\r\n');
+
+  return Buffer.from(body, 'utf8')
     .toString('base64')
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
@@ -74,12 +98,12 @@ function renderEmailCopy(stage: ReminderStage, lead: Lead, booking: Booking) {
     { subject: string; badge: string; headline: string; intro: string; ctaLabel: string }
   > = {
     instant: {
-      subject: `Confirmed: Your JIT Helpdesk Demo — ${dateFormatted} at ${timeFormatted}`,
+      subject: `Confirmed: Your JIT Helpdesk Demo - ${dateFormatted} at ${timeFormatted}`,
       badge: 'Demo Confirmed',
       headline: `You're All Set, ${firstName}!`,
       intro:
         'Your personalized walkthrough of JIT Helpdesk (your own branded iOS & Android app, client web portal, and owner dashboard) is locked in.',
-      ctaLabel: 'Google Meet Link (Save for Call)',
+      ctaLabel: 'Open Google Meet Link',
     },
     '24h': {
       subject: `Reminder: Your JIT Helpdesk Demo is Tomorrow at ${timeFormatted}`,
@@ -106,16 +130,31 @@ function renderEmailCopy(stage: ReminderStage, lead: Lead, booking: Booking) {
       ctaLabel: 'Join Google Meet',
     },
     '5m': {
-      subject: `Starting in 5 Minutes: Join Your JIT Helpdesk Demo`,
-      badge: 'Starting Now · 5 Mins',
+      subject: `Starting in 5 Minutes: Your JIT Helpdesk Demo`,
+      badge: 'Starting in 5 Mins',
       headline: `We're Ready for You, ${firstName}!`,
       intro:
-        'Your JIT Helpdesk live demo starts in 5 minutes. Click the button below to join your Google Meet room right away.',
+        'Your JIT Helpdesk live demo starts in 5 minutes. Use the link below to join your Google Meet room right away.',
       ctaLabel: 'Join Google Meet Now',
     },
   };
 
   const c = copyByStage[stage];
+
+  const text = [
+    `Hi ${firstName},`,
+    '',
+    c.intro,
+    '',
+    `Date: ${dateFormatted}`,
+    `Time: ${timeFormatted} (30 Minutes)`,
+    `Google Meet Link: ${meetUrl}`,
+    '',
+    'If you have any questions before we meet, simply reply directly to this email.',
+    '',
+    'Best regards,',
+    'JIT Helpdesk Team · Jewar International Technologies',
+  ].join('\n');
 
   const html = `
 <!DOCTYPE html>
@@ -180,7 +219,7 @@ function renderEmailCopy(stage: ReminderStage, lead: Lead, booking: Booking) {
 </body>
 </html>`.trim();
 
-  return { subject: c.subject, html };
+  return { subject: c.subject, text, html };
 }
 
 /**
@@ -214,11 +253,13 @@ export async function sendBookingEmail(params: {
         ? 'JIT Helpdesk Demo Team'
         : `JIT Helpdesk <${senderEmail}>`;
 
-    const { subject, html } = renderEmailCopy(stage, lead, booking);
+    const { subject, text, html } = renderEmailCopy(stage, lead, booking);
     const raw = buildRawMimeEmail({
       from: fromHeader,
+      replyTo: senderEmail !== 'me' ? senderEmail : undefined,
       to: lead.email,
       subject,
+      text,
       html,
     });
 

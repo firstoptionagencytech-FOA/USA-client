@@ -2190,6 +2190,52 @@ export default function AdminDashboardPage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Step-by-Step Gmail Activation & Spam Protection Guide */}
+                  <div className="mt-2 p-3.5 rounded-xl bg-white border border-emerald-200/80 space-y-2.5 text-xs text-slate-700">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-[#182c26] flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-[#274c3b]" />
+                        Gmail Automation Activate Karne Ke 3 Steps:
+                      </span>
+                      <a
+                        href="https://console.cloud.google.com/apis/library/gmail.googleapis.com"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-[#274c3b] hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Open Gmail API Console ↗</span>
+                      </a>
+                    </div>
+
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">1</span>
+                      <div className="leading-snug">
+                        <strong>Gmail API Enable Karein:</strong> Upar <strong>Open Gmail API Console ↗</strong> par click karke apna project select karein aur blue <strong>ENABLE</strong> button dabayein.
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">2</span>
+                      <div className="leading-snug flex flex-wrap items-center gap-2">
+                        <span><strong>Permission Allow Karein:</strong> Neeche button dabakar Google login mein <em>&quot;Send email on your behalf&quot;</em> tick karke <strong>Continue / Allow</strong> karein:</span>
+                        <a
+                          href="/api/auth/google"
+                          className="px-3 py-1 rounded-lg bg-[#182c26] hover:bg-[#274c3b] text-[#d2f56d] font-bold text-[11px] inline-flex items-center gap-1.5 shadow-2xs transition-colors"
+                        >
+                          <Mail className="w-3 h-3" />
+                          <span>{(settings as any)?.gmail_send_enabled ? 'Reconnect Gmail & Calendar' : 'Allow Gmail Send Now'}</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#182c26] text-[#d2f56d] font-black flex items-center justify-center shrink-0 text-[11px]">3</span>
+                      <div className="leading-snug">
+                        <strong>Primary Inbox (Zero Spam):</strong> Emails seedha <code>{settings?.google_calendar_id || 'tushar@jewarinternational.com'}</code> se multipart Plain-Text + HTML format mein jaati hain. Full Primary Inbox score ke liye Google Workspace Admin mein apna <strong>SPF &amp; DKIM</strong> ON rakhein.
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 
                 {/* Business Timezone with Real Country Flag */}
