@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBookingById, updateBookingStatus } from '@/lib/storage';
 import { getAdminSessionFromRequest } from '@/lib/adminAuth';
 import { deleteGoogleCalendarEvent, invalidateAvailabilityCache } from '@/lib/calendar';
+import { cancelScheduledReminders } from '@/lib/qstash';
 
 export async function PATCH(
   req: NextRequest,
@@ -28,8 +29,13 @@ export async function PATCH(
     }
 
     let googleCalendarRemoved = false;
-    if (status === 'cancelled' && existing.google_calendar_event_id) {
-      googleCalendarRemoved = await deleteGoogleCalendarEvent(existing.google_calendar_event_id);
+    if (status === 'cancelled') {
+      if (existing.google_calendar_event_id) {
+        googleCalendarRemoved = await deleteGoogleCalendarEvent(existing.google_calendar_event_id);
+      }
+      if (existing.qstash_message_ids?.length) {
+        await cancelScheduledReminders(existing.qstash_message_ids);
+      }
     }
 
     invalidateAvailabilityCache();

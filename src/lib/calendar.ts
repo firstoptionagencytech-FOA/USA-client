@@ -2,8 +2,8 @@ import { google } from 'googleapis';
 import { getSettings, getBookings, getLeads } from './storage';
 import { TimeSlot, Lead } from '@/types';
 
-// Helper to obtain an authenticated Google Calendar API client
-export function getGoogleCalendarClient(settings?: any) {
+// Shared authenticated Google OAuth2 client helper
+export function createGoogleOAuthClient(settings?: any) {
   const clientId = (process.env.GOOGLE_CLIENT_ID || settings?.google_client_id || '').trim();
   const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || settings?.google_client_secret || '').trim();
   const refreshToken = (process.env.GOOGLE_REFRESH_TOKEN || settings?.google_refresh_token || '').trim();
@@ -19,7 +19,13 @@ export function getGoogleCalendarClient(settings?: any) {
 
   const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
   oauth2Client.setCredentials({ refresh_token: refreshToken });
+  return oauth2Client;
+}
 
+// Helper to obtain an authenticated Google Calendar API client
+export function getGoogleCalendarClient(settings?: any) {
+  const oauth2Client = createGoogleOAuthClient(settings);
+  if (!oauth2Client) return null;
   return google.calendar({ version: 'v3', auth: oauth2Client });
 }
 

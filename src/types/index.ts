@@ -89,6 +89,12 @@ export interface Booking {
   cancellation_reason?: string;
   updated_at: string;
   lead?: Lead;
+  reminded_instant?: boolean;
+  reminded_24h?: boolean;
+  reminded_5h?: boolean;
+  reminded_1h?: boolean;
+  reminded_5m?: boolean;
+  qstash_message_ids?: string[];
 }
 
 export interface TimeSlot {
@@ -117,5 +123,7 @@ export interface AdminSettings {
   survey_mode: '5_questions' | '3_questions';
   pricing_package_visible: boolean;
   meta_pixel_id: string;
+  gmail_send_enabled?: boolean;
+  email_automations_enabled?: boolean;
   updated_at: string;
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBookings, updateBookingStatus, updateLead } from '@/lib/storage';
 import { getAdminSessionFromRequest } from '@/lib/adminAuth';
 import { deleteGoogleCalendarEvent, invalidateAvailabilityCache } from '@/lib/calendar';
+import { cancelScheduledReminders } from '@/lib/qstash';
 
 async function cancelLeadBookings(leadId: string) {
   const allBookings = await getBookings();
@@ -10,6 +11,9 @@ async function cancelLeadBookings(leadId: string) {
     await updateBookingStatus(b.id, 'cancelled', 'Lead moved to deleted section');
     if (b.google_calendar_event_id) {
       await deleteGoogleCalendarEvent(b.google_calendar_event_id);
+    }
+    if (b.qstash_message_ids?.length) {
+      await cancelScheduledReminders(b.qstash_message_ids);
     }
   }
   if (leadBookings.length > 0) {

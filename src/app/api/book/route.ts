@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySlotStillAvailable, createGoogleCalendarEvent, invalidateAvailabilityCache } from '@/lib/calendar';
-import { getLeadById, saveBooking, getSettings, updateLeadStatus } from '@/lib/storage';
+import { getLeadById, saveBooking, updateBooking, getSettings, updateLeadStatus } from '@/lib/storage';
+import { sendBookingEmail } from '@/lib/email';
+import { scheduleBookingReminders } from '@/lib/qstash';
 
 export async function POST(req: NextRequest) {
   try {
@@ -61,9 +63,31 @@ export async function POST(req: NextRequest) {
     // Invalidate availability cache so booked slot is purged for all users immediately
     invalidateAvailabilityCache();
 
+    // Send instant confirmation email via Gmail + schedule 24h, 5h, 1h, 5m QStash reminders
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'jewarinternational.vercel.app';
+    const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1');
+    const protocol = req.headers.get('x-forwarded-proto') || (isLocalhost ? 'http' : 'https');
+    const baseUrl = isLocalhost ? 'https://jewarinternational.vercel.app' : `${protocol}://${host}`;
+
+    const [emailResult, qstashIds] = await Promise.all([
+      sendBookingEmail({ booking, lead, stage: 'instant' }),
+      scheduleBookingReminders(booking, baseUrl),
+    ]);
+
+    if (emailResult.sent || qstashIds.length > 0) {
+      await updateBooking(booking.id, {
+        ...(emailResult.sent ? { reminded_instant: true } : {}),
+        ...(qstashIds.length > 0 ? { qstash_message_ids: qstashIds } : {}),
+      });
+    }
+
     return NextResponse.json({
       success: true,
       booking,
+      emailAutomation: {
+        instantEmailSent: emailResult.sent,
+        scheduledRemindersCount: qstashIds.length,
+      },
       message: 'Appointment successfully confirmed and scheduled!',
     });
   } catch (err: any) {

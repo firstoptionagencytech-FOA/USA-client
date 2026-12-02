@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSettings, updateSettings } from '@/lib/storage';
 import { getAdminSessionFromRequest } from '@/lib/adminAuth';
 import { invalidateAvailabilityCache } from '@/lib/calendar';
+import { isQStashConfigured } from '@/lib/qstash';
 
 function sanitizeSettings(settings: any) {
   const {
@@ -15,6 +16,7 @@ function sanitizeSettings(settings: any) {
     ...safe,
     google_client_secret: '',
     has_google_client_secret: Boolean(google_client_secret),
+    has_qstash_configured: isQStashConfigured(),
   };
 }
 

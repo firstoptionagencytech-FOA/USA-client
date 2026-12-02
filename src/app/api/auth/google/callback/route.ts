@@ -53,10 +53,14 @@ export async function GET(req: NextRequest) {
       console.warn('Could not fetch user email, using primary:', e);
     }
 
+    const hasGmailSend = Boolean(tokens.scope?.includes('gmail.send'));
+
     // Save tokens and update settings
     await updateSettings({
       google_calendar_connected: true,
       google_calendar_id: calendarEmail,
+      gmail_send_enabled: hasGmailSend,
+      email_automations_enabled: true,
       ...(tokens.refresh_token ? { google_refresh_token: tokens.refresh_token } : {}),
       ...(tokens.access_token ? { google_access_token: tokens.access_token } : {}),
     } as any);
